@@ -1,0 +1,62 @@
+name: Continuous Integration
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    paths:
+    - 'src/**'
+
+jobs:
+  frontend:
+    name: Frontend CI
+    runs-on: ubuntu-latest
+    steps:
+
+    - uses: actions/checkout@v5
+
+    - name: Use Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 24.x
+
+    - name: NPM Install
+      working-directory: ./src/frontend
+      run: npm ci
+
+    - name: NPM Lint
+      working-directory: ./src/frontend
+      run: npm run lint
+
+    - name: NPM Tests
+      working-directory: ./src/frontend
+      run: npm run test --if-present
+
+    - name: NPM Build
+      working-directory: ./src/frontend
+      run: npm run build
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{github.sha}}
+        path: ./src/frontend/dist
+
+  backend:
+    name: Backend CI
+    runs-on: ubuntu-latest
+    steps:
+
+    - uses: actions/checkout@v5
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Restore
+      run: dotnet restore OverEngineeredShop.sln
+
+    - name: Build
+      run: dotnet build OverEngineeredShop.sln --no-restore -c Release
+
+    - name: Test
+      run: dotnet test OverEngineeredShop.sln --no-build -c Release
